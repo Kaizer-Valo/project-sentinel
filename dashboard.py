@@ -195,8 +195,20 @@ if st.sidebar.button("💥 Bad Update (Approval Gate)", use_container_width=True
 # --- 4. Hero Header ---
 st.markdown("""
 <div class="sentinel-header">
-    <div class="sentinel-title">🛡️ Project Sentinel — Autonomous AI Operations Center</div>
-    <div class="sentinel-sub">Closed-Loop Infrastructure Monitoring • Statistical Anomaly Detection • Gemini AI Root Cause Analysis • Guardrailed Self-Healing</div>
+    <div style="font-size: 2.3rem; font-weight: 800; color: #f8fafc; letter-spacing: 1px; line-height: 1.2;">
+        🛡️ PROJECT SENTINEL
+    </div>
+    <div style="font-size: 1.1rem; font-weight: 500; color: #38bdf8; margin-top: 6px;">
+        Autonomous AI Operations Center
+    </div>
+</div>
+<div style="background: rgba(15, 23, 42, 0.75); border: 1px solid #1e293b; border-radius: 12px; padding: 14px 22px; margin-bottom: 16px;">
+    <ol style="margin: 0; padding-left: 20px; color: #cbd5e1; font-size: 0.95rem; line-height: 1.8;">
+        <li>Closed-Loop Infrastructure Monitoring</li>
+        <li>Statistical Anomaly Detection</li>
+        <li>Gemini AI Root Cause Analysis</li>
+        <li>Guardrailed Self-Healing</li>
+    </ol>
 </div>
 """, unsafe_allow_html=True)
 
