@@ -194,18 +194,15 @@ if st.sidebar.button("💥 Bad Update (Approval Gate)", use_container_width=True
 
 # --- 4. Hero Header ---
 st.markdown("""
-<div style="display:flex; justify-content:center; margin-bottom:18px;">
-  <div class="sentinel-header" style="width:fit-content; text-align:center; padding:14px 36px; margin-bottom:0;">
-    <div style="font-size:1.9rem; font-weight:800; color:#f8fafc; letter-spacing:1px; line-height:1.2;">
-      🛡️ PROJECT SENTINEL
-    </div>
-    <div style="font-size:0.98rem; font-weight:500; color:#38bdf8; margin-top:4px;">
-      Autonomous AI Operations Center
-    </div>
+<div class="sentinel-header" style="width:100%; text-align:center; padding:16px 24px; margin-bottom:16px;">
+  <div style="font-size:2rem; font-weight:800; color:#f8fafc; letter-spacing:1px; line-height:1.2;">
+    🛡️ PROJECT SENTINEL
+  </div>
+  <div style="font-size:1rem; font-weight:500; color:#38bdf8; margin-top:4px;">
+    Autonomous AI Operations Center
   </div>
 </div>
 """, unsafe_allow_html=True)
-
 
 # --- 5. Smooth Auto-Updating Live Panel ---
 @st.fragment(run_every=5 if live_monitor else None)
@@ -291,7 +288,7 @@ def live_dashboard():
                 st.session_state.active_incident = None
                 inc = None
 
-       # --- Live Service Dependency Topology (Left) & Capabilities (Extreme Right) ---
+           # --- Live Service Dependency Topology (Left, Horizontal) & Capabilities (Extreme Right) ---
     def topo_cls(st_name):
         return f"topo-{st_name}" if st_name in ("healthy", "degraded", "critical") else "topo-critical"
 
@@ -300,13 +297,13 @@ def live_dashboard():
     db_s = services["database"]["status"]
 
     st.markdown(f"""
-    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap; margin-bottom:18px;">
-      <div style="width:fit-content; background:rgba(15,23,42,0.85); border:1px solid #1e293b; border-radius:12px; padding:12px 18px; display:flex; flex-direction:column; align-items:center; gap:6px;">
-        <span style="color:#94a3b8; font-size:0.78rem; font-weight:700; letter-spacing:0.6px; margin-bottom:2px;">DEPENDENCY MAP</span>
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; margin-bottom:18px;">
+      <div style="width:fit-content; background:rgba(15,23,42,0.85); border:1px solid #1e293b; border-radius:12px; padding:12px 16px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <span style="color:#94a3b8; font-size:0.78rem; font-weight:700; letter-spacing:0.6px; margin-right:4px;">DEPENDENCY MAP:</span>
         <span class="topo-node {topo_cls(gw_s)}">🌐 Gateway ({gw_s.upper()})</span>
-        <span class="topo-arrow" style="font-size:0.95rem; line-height:1;">↓</span>
+        <span class="topo-arrow">──▶</span>
         <span class="topo-node {topo_cls(wk_s)}">⚙️ Worker ({wk_s.upper()})</span>
-        <span class="topo-arrow" style="font-size:0.95rem; line-height:1;">↓</span>
+        <span class="topo-arrow">──▶</span>
         <span class="topo-node {topo_cls(db_s)}">🗄️ Database ({db_s.upper()})</span>
       </div>
       <div style="width:fit-content; margin-left:auto; background:rgba(15,23,42,0.8); border:1px solid #1e293b; border-radius:12px; padding:12px 20px;">
