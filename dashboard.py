@@ -288,7 +288,7 @@ def live_dashboard():
                 st.session_state.active_incident = None
                 inc = None
 
-              # --- Live Service Dependency Topology (Left) & Capabilities (Extreme Right) ---
+                 # --- Live Service Dependency Topology (Left) & Capabilities (Right) ---
     def topo_cls(st_name):
         return f"topo-{st_name}" if st_name in ("healthy", "degraded", "critical") else "topo-critical"
 
@@ -297,17 +297,17 @@ def live_dashboard():
     db_s = services["database"]["status"]
 
     st.markdown(f"""
-    <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:nowrap; margin-bottom:18px;">
-      <div style="width:fit-content; background:rgba(15,23,42,0.85); border:1px solid #1e293b; border-radius:12px; padding:10px 14px; display:flex; align-items:center; gap:7px; white-space:nowrap;">
-        <span style="color:#94a3b8; font-size:0.72rem; font-weight:700; letter-spacing:0.5px;">DEPENDENCY MAP:</span>
-        <span class="topo-node {topo_cls(gw_s)}" style="padding:4px 10px; font-size:0.78rem;">🌐 Gateway ({gw_s.upper()})</span>
-        <span class="topo-arrow" style="font-size:0.9rem;">→</span>
-        <span class="topo-node {topo_cls(wk_s)}" style="padding:4px 10px; font-size:0.78rem;">⚙️ Worker ({wk_s.upper()})</span>
-        <span class="topo-arrow" style="font-size:0.9rem;">→</span>
-        <span class="topo-node {topo_cls(db_s)}" style="padding:4px 10px; font-size:0.78rem;">🗄️ Database ({db_s.upper()})</span>
+    <div style="display:flex; align-items:stretch; gap:12px; margin-bottom:18px;">
+      <div style="flex:1.75; background:rgba(15,23,42,0.85); border:1px solid #1e293b; border-radius:12px; padding:14px 20px; display:flex; align-items:center; justify-content:center; gap:10px; white-space:nowrap;">
+        <span style="color:#94a3b8; font-size:0.82rem; font-weight:700; letter-spacing:0.6px; margin-right:4px;">DEPENDENCY MAP:</span>
+        <span class="topo-node {topo_cls(gw_s)}" style="padding:7px 14px; font-size:0.88rem;">🌐 Gateway ({gw_s.upper()})</span>
+        <span class="topo-arrow" style="font-size:1rem;">──▶</span>
+        <span class="topo-node {topo_cls(wk_s)}" style="padding:7px 14px; font-size:0.88rem;">⚙️ Worker ({wk_s.upper()})</span>
+        <span class="topo-arrow" style="font-size:1rem;">──▶</span>
+        <span class="topo-node {topo_cls(db_s)}" style="padding:7px 14px; font-size:0.88rem;">🗄️ Database ({db_s.upper()})</span>
       </div>
-      <div style="width:fit-content; margin-left:auto; background:rgba(15,23,42,0.8); border:1px solid #1e293b; border-radius:12px; padding:8px 16px; white-space:nowrap;">
-        <ul style="margin:0; padding-left:16px; color:#cbd5e1; font-size:0.78rem; line-height:1.55;">
+      <div style="flex:1; background:rgba(15,23,42,0.8); border:1px solid #1e293b; border-radius:12px; padding:12px 24px; display:flex; align-items:center; justify-content:center;">
+        <ul style="margin:0; padding-left:18px; color:#cbd5e1; font-size:0.88rem; line-height:1.7;">
           <li>Closed-Loop Infrastructure Monitoring</li>
           <li>Statistical Anomaly Detection</li>
           <li>Gemini AI Root Cause Analysis</li>
