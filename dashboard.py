@@ -18,6 +18,11 @@ DB_PATH = "sentinel_history.db"
 # --- Custom Modern Dark Command-Center Styling ---
 st.markdown("""
 <style>
+    [data-stale="true"],
+    [data-testid="stVerticalBlock"] [data-stale="true"] {
+        opacity: 1 !important;
+        transition: none !important;
+    }
     .stApp {
         background: radial-gradient(circle at top right, #0f172a 0%, #070b14 60%);
         color: #e2e8f0;
@@ -164,7 +169,7 @@ target_url = st.sidebar.text_input(
 
 st.sidebar.divider()
 auto_heal = st.sidebar.toggle("🤖 Auto-Heal LOW Risk", value=True)
-live_monitor = st.sidebar.toggle("📡 Live Monitoring (3s)", value=True)
+live_monitor = st.sidebar.toggle("📡 Live Monitoring (5s)", value=True)
 
 st.sidebar.divider()
 st.sidebar.markdown("### 🧪 Fault Simulator")
@@ -197,7 +202,7 @@ st.markdown("""
 
 
 # --- 5. Smooth Auto-Updating Live Panel ---
-@st.fragment(run_every=3 if live_monitor else None)
+@st.fragment(run_every=5 if live_monitor else None)
 def live_dashboard():
     try:
         snapshot = requests.get(f"{target_url}/status", timeout=8).json()
