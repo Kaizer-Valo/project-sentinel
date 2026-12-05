@@ -3,6 +3,7 @@ import sqlite3
 from datetime import datetime
 import requests
 import pandas as pd
+import altair as alt
 import streamlit as st
 from ai_brain import diagnose_incident
 
@@ -415,7 +416,68 @@ def live_dashboard():
 
     with ch2:
         st.subheader("⚡ Service CPU Utilization (%)")
-        st.line_chart(df_chart[["gateway_cpu", "worker_cpu", "database_cpu"]], height=260)
+        st.line_chart(df_chart[["gateway_cpu", "worker_cpu", "database_cpu"]], height=260)    # --- Two Smooth Altair Area Charts with Anomaly Thresholds ---
+    st.divider()
+    df_chart = pd.DataFrame(st.session_state.metrics_history).tail(20)
+
+    def build_telemetry_chart(df_long, y_col, y_title, threshold_val, threshold_label):
+        color_scale = alt.Scale(
+            domain=["Gateway", "Worker", "Database"],
+            range=["#38bdf8", "#c084fc", "#34d399"],
+        )
+        base = alt.Chart(df_long).encode(
+            x=alt.X(
+                "time:N",
+                sort=None,
+                title=None,
+                axis=alt.Axis(labelAngle=0, labelOverlap=True, labelColor="#94a3b8", tickColor="#334155", domainColor="#334155"),
+            ),
+            y=alt.Y(
+                f"{y_col}:Q",
+                title=y_title,
+                scale=alt.Scale(zero=True),
+                axis=alt.Axis(labelColor="#94a3b8", titleColor="#cbd5e1", gridColor="#1e293b", domainColor="#334155"),
+            ),
+            color=alt.Color(
+                "Service:N",
+                scale=color_scale,
+                legend=alt.Legend(orient="bottom", title=None, labelColor="#cbd5e1"),
+            ),
+            tooltip=["time:N", "Service:N", alt.Tooltip(f"{y_col}:Q", format=".1f")],
+        )
+        area_line = base.mark_area(interpolate="monotone", opacity=0.18, line={"strokeWidth": 2.5})
+        limit_rule = alt.Chart(pd.DataFrame({"limit": [threshold_val]})).mark_rule(
+            color="#ef4444", strokeDash=[6, 4], strokeWidth=1.6
+        ).encode(y="limit:Q")
+        limit_text = alt.Chart(pd.DataFrame({"limit": [threshold_val], "label": [threshold_label]})).mark_text(
+            x=8, align="left", dy=-8, color="#f87171", fontSize=11, fontWeight="bold"
+        ).encode(y="limit:Q", text="label:N")
+
+        return (
+            (area_line + limit_rule + limit_text)
+            .properties(height=275)
+            .configure(background="transparent")
+            .configure_view(strokeWidth=0)
+        )
+
+    lat_df = df_chart.rename(
+        columns={"gateway_ms": "Gateway", "worker_ms": "Worker", "database_ms": "Database"}
+    ).melt(id_vars=["time"], value_vars=["Gateway", "Worker", "Database"], var_name="Service", value_name="Latency")
+
+    cpu_df = df_chart.rename(
+        columns={"gateway_cpu": "Gateway", "worker_cpu": "Worker", "database_cpu": "Database"}
+    ).melt(id_vars=["time"], value_vars=["Gateway", "Worker", "Database"], var_name="Service", value_name="CPU")
+
+    ch1, ch2 = st.columns(2, gap="medium")
+    with ch1:
+        with st.container(border=True):
+            st.markdown("#### 📈 Service Response Latency (ms)")
+            st.altair_chart(build_telemetry_chart(lat_df, "Latency", "Latency (ms)", 500, "500ms Alert Limit"), use_container_width=True)
+
+    with ch2:
+        with st.container(border=True):
+            st.markdown("#### ⚡ Service CPU Utilization (%)")
+            st.altair_chart(build_telemetry_chart(cpu_df, "CPU", "CPU (%)", 80, "80% Alert Limit"), use_container_width=True)
 
     # --- Full-Width Audit History Table (No Cut-Off Columns) ---
     st.divider()
