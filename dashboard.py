@@ -6,9 +6,104 @@ import pandas as pd
 import streamlit as st
 from ai_brain import diagnose_incident
 
-st.set_page_config(page_title="Project Sentinel - AI Operations", page_icon="🛡️", layout="wide")
+st.set_page_config(
+    page_title="Project Sentinel | AI Operations Center",
+    page_icon="🛡️",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
 
 DB_PATH = "sentinel_history.db"
+
+# --- Custom Modern Dark Command-Center Styling ---
+st.markdown("""
+<style>
+    .stApp {
+        background: radial-gradient(circle at top right, #0f172a 0%, #070b14 60%);
+        color: #e2e8f0;
+    }
+    section[data-testid="stSidebar"] {
+        background-color: #0b1220;
+        border-right: 1px solid #1e293b;
+    }
+    .sentinel-header {
+        background: linear-gradient(135deg, rgba(30, 41, 59, 0.85), rgba(15, 23, 42, 0.95));
+        border: 1px solid #334155;
+        border-radius: 14px;
+        padding: 18px 24px;
+        margin-bottom: 16px;
+    }
+    .sentinel-title {
+        font-size: 1.75rem;
+        font-weight: 700;
+        color: #f8fafc;
+        margin: 0;
+    }
+    .sentinel-sub {
+        color: #94a3b8;
+        font-size: 0.92rem;
+        margin-top: 4px;
+    }
+    .topo-bar {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        background: rgba(15, 23, 42, 0.8);
+        border: 1px solid #1e293b;
+        border-radius: 12px;
+        padding: 12px 18px;
+        margin-bottom: 18px;
+        flex-wrap: wrap;
+    }
+    .topo-node {
+        padding: 6px 16px;
+        border-radius: 999px;
+        font-weight: 600;
+        font-size: 0.9rem;
+        border: 1px solid;
+    }
+    .topo-healthy { background: rgba(16, 185, 129, 0.12); color: #34d399; border-color: rgba(16, 185, 129, 0.45); }
+    .topo-degraded { background: rgba(245, 158, 11, 0.14); color: #fbbf24; border-color: rgba(245, 158, 11, 0.5); }
+    .topo-critical { background: rgba(239, 68, 68, 0.16); color: #f87171; border-color: rgba(239, 68, 68, 0.55); }
+    .topo-arrow { color: #64748b; font-weight: 700; font-size: 1.1rem; }
+    .svc-card {
+        background: rgba(15, 23, 42, 0.85);
+        border: 1px solid #1e293b;
+        border-radius: 14px;
+        padding: 14px 16px 8px 16px;
+        margin-bottom: 8px;
+    }
+    .svc-healthy { border-top: 4px solid #10b981; }
+    .svc-degraded { border-top: 4px solid #f59e0b; }
+    .svc-critical { border-top: 4px solid #ef4444; }
+    .svc-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 6px;
+    }
+    .svc-name { font-size: 1.08rem; font-weight: 700; color: #f1f5f9; }
+    .pill {
+        font-size: 0.72rem;
+        font-weight: 700;
+        padding: 3px 10px;
+        border-radius: 999px;
+        letter-spacing: 0.4px;
+    }
+    .pill-healthy { background: rgba(16, 185, 129, 0.18); color: #34d399; }
+    .pill-degraded { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+    .pill-critical { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+    div[data-testid="stMetric"] {
+        background: rgba(30, 41, 59, 0.45);
+        border: 1px solid #1e293b;
+        border-radius: 10px;
+        padding: 10px 12px;
+    }
+    div[data-testid="stMetricLabel"] { color: #94a3b8 !important; font-size: 0.8rem !important; }
+    div[data-testid="stMetricValue"] { color: #f8fafc !important; font-size: 1.35rem !important; }
+</style>
+""", unsafe_allow_html=True)
 
 
 # --- 1. SQLite Knowledge Base & Audit History ---
@@ -58,66 +153,79 @@ if "last_report" not in st.session_state:
 
 
 # --- 3. Sidebar Controls ---
-st.sidebar.title("🛡️ Sentinel Controls")
+st.sidebar.markdown("## 🛡️ Sentinel Control")
+st.sidebar.caption("Autonomous AI Operations & Self-Healing")
+
 target_url = st.sidebar.text_input(
     "Target App URL",
     value=os.getenv("TARGET_URL", "http://127.0.0.1:8000"),
-    help="Later, paste your live Render.com cloud URL here!",
+    help="Your local or live Render.com Target App URL",
 ).rstrip("/")
 
-auto_heal = st.sidebar.toggle("🤖 Auto-Heal LOW Risk Issues", value=True)
-live_monitor = st.sidebar.toggle("📡 Live Monitoring (every 3s)", value=True)
+st.sidebar.divider()
+auto_heal = st.sidebar.toggle("🤖 Auto-Heal LOW Risk", value=True)
+live_monitor = st.sidebar.toggle("📡 Live Monitoring (3s)", value=True)
 
 st.sidebar.divider()
-st.sidebar.subheader("🧪 Fault Simulator (For Demo)")
-st.sidebar.caption("Click a button to break the app and watch Sentinel respond:")
+st.sidebar.markdown("### 🧪 Fault Simulator")
+st.sidebar.caption("Inject a controlled failure to test AI diagnosis & recovery:")
 
-if st.sidebar.button("🔥 Break: Worker CPU Spike", use_container_width=True):
-    requests.post(f"{target_url}/break/cpu_spike", timeout=5)
-    st.toast("Injected CPU Spike in Worker!")
+def trigger_fault(fault_name: str, label: str):
+    try:
+        requests.post(f"{target_url}/break/{fault_name}", timeout=8)
+        st.toast(f"Injected: {label}")
+    except Exception:
+        st.sidebar.error("Target app is waking up or unreachable. Try again in a few seconds.")
 
-if st.sidebar.button("🐢 Break: Slow Database Cascade", use_container_width=True):
-    requests.post(f"{target_url}/break/database_slow", timeout=5)
-    st.toast("Injected Slow Database!")
+if st.sidebar.button("🔥 Worker CPU Spike (Auto)", use_container_width=True):
+    trigger_fault("cpu_spike", "Worker CPU Spike")
 
-if st.sidebar.button("💥 Break: Bad Update (HIGH Risk)", use_container_width=True):
-    requests.post(f"{target_url}/break/bad_update", timeout=5)
-    st.toast("Injected Buggy Gateway Update!")
+if st.sidebar.button("🐢 Slow Database Cascade (Auto)", use_container_width=True):
+    trigger_fault("database_slow", "Slow Database Cascade")
 
-
-# --- 4. Header ---
-st.title("🛡️ Project Sentinel — Autonomous AI Operations")
-st.caption("Architecture: **Gateway → Worker → Database** | Closed-Loop Monitoring, AI RCA, Safe Remediation & Verification")
+if st.sidebar.button("💥 Bad Update (Approval Gate)", use_container_width=True):
+    trigger_fault("bad_update", "Buggy Gateway Deployment")
 
 
-# --- 5. Smooth Auto-Updating Live Panel (No Blinking!) ---
+# --- 4. Hero Header ---
+st.markdown("""
+<div class="sentinel-header">
+    <div class="sentinel-title">🛡️ Project Sentinel — Autonomous AI Operations Center</div>
+    <div class="sentinel-sub">Closed-Loop Infrastructure Monitoring • Statistical Anomaly Detection • Gemini AI Root Cause Analysis • Guardrailed Self-Healing</div>
+</div>
+""", unsafe_allow_html=True)
+
+
+# --- 5. Smooth Auto-Updating Live Panel ---
 @st.fragment(run_every=3 if live_monitor else None)
 def live_dashboard():
     try:
-        snapshot = requests.get(f"{target_url}/status", timeout=5).json()
+        snapshot = requests.get(f"{target_url}/status", timeout=8).json()
         services = snapshot["services"]
     except Exception:
-        st.error(f"❌ Cannot connect to Target App at `{target_url}`. Make sure Terminal 1 is running `target_app.py`!")
+        st.error(f"❌ Cannot reach Target App at `{target_url}`. If using Render free tier, open the URL once to wake it up.")
         return
 
     def detect_anomaly(services_dict, history):
         for name, s in services_dict.items():
             if s["status"] != "healthy" or s["cpu"] > 80 or s["latency_ms"] > 500 or s["error_rate"] > 10:
-                return True, f"{name} abnormal (status={s['status']}, cpu={s['cpu']}%, latency={s['latency_ms']}ms, err={s['error_rate']}%)"
+                return True, f"{name.capitalize()} abnormal (status={s['status']}, CPU={s['cpu']}%, latency={s['latency_ms']}ms, errors={s['error_rate']}%)"
 
         if len(history) >= 5:
             avg_gw = sum(p["gateway_ms"] for p in history[-5:]) / 5
             if services_dict["gateway"]["latency_ms"] > max(300, avg_gw * 2.5):
                 return True, "Statistical latency spike detected above rolling baseline"
 
-        return False, "All systems normal"
+        return False, "All systems operating within normal parameters"
 
     st.session_state.metrics_history.append({
         "time": datetime.now().strftime("%H:%M:%S"),
         "gateway_ms": services["gateway"]["latency_ms"],
         "worker_ms": services["worker"]["latency_ms"],
         "database_ms": services["database"]["latency_ms"],
+        "gateway_cpu": services["gateway"]["cpu"],
         "worker_cpu": services["worker"]["cpu"],
+        "database_cpu": services["database"]["cpu"],
     })
     st.session_state.metrics_history = st.session_state.metrics_history[-30:]
 
@@ -125,7 +233,7 @@ def live_dashboard():
     inc = st.session_state.active_incident
 
     if is_broken and inc is None:
-        with st.spinner("🧠 Anomaly detected! Gemini AI is analyzing logs and dependencies..."):
+        with st.spinner("🧠 Anomaly detected — Gemini AI is correlating logs and dependencies..."):
             diagnosis = diagnose_incident(snapshot)
 
         inc = {
@@ -138,7 +246,7 @@ def live_dashboard():
 
         if auto_heal and not diagnosis["requires_approval"]:
             action = diagnosis["fix_action"]
-            requests.post(f"{target_url}/fix/{action}", timeout=5)
+            requests.post(f"{target_url}/fix/{action}", timeout=8)
             inc["state"] = "VERIFYING"
             inc["action_taken"] = f"{action} (AUTO-HEALED)"
 
@@ -154,10 +262,10 @@ def live_dashboard():
                 diag["risk_level"],
                 "RESOLVED",
             )
-            st.session_state.last_report = {**diag, "action_taken": inc["action_taken"], "verified": True}
+            st.session_state.last_report = {**diag, "action_taken": inc["action_taken"], "time": datetime.now().strftime("%H:%M:%S")}
             st.session_state.active_incident = None
             inc = None
-            st.toast("✅ Recovery Verified! Service is healthy again.")
+            st.toast("✅ Recovery verified! All services healthy.")
         else:
             inc["verify_tries"] += 1
             if inc["verify_tries"] >= 3:
@@ -172,75 +280,137 @@ def live_dashboard():
                 st.session_state.active_incident = None
                 inc = None
 
-    # Top Banner
+    # --- Live Service Dependency Topology Strip ---
+    def topo_cls(st_name):
+        return f"topo-{st_name}" if st_name in ("healthy", "degraded", "critical") else "topo-critical"
+
+    gw_s = services["gateway"]["status"]
+    wk_s = services["worker"]["status"]
+    db_s = services["database"]["status"]
+
+    st.markdown(f"""
+    <div class="topo-bar">
+        <span style="color:#94a3b8;font-size:0.85rem;font-weight:600;margin-right:6px;">DEPENDENCY MAP:</span>
+        <span class="topo-node {topo_cls(gw_s)}">🌐 Gateway ({gw_s.upper()})</span>
+        <span class="topo-arrow">──▶</span>
+        <span class="topo-node {topo_cls(wk_s)}">⚙️ Worker ({wk_s.upper()})</span>
+        <span class="topo-arrow">──▶</span>
+        <span class="topo-node {topo_cls(db_s)}">🗄️ Database ({db_s.upper()})</span>
+    </div>
+    """, unsafe_allow_html=True)
+
+    # --- Top Status Banner ---
     if inc and inc["state"] == "AWAITING_APPROVAL":
-        st.warning("⚠️ **INCIDENT ACTIVE — HUMAN APPROVAL REQUIRED FOR HIGH-RISK ACTION**")
+        st.warning("⚠️ **INCIDENT ACTIVE — HUMAN APPROVAL REQUIRED FOR HIGH-RISK REMEDIATION**")
     elif inc and inc["state"] == "VERIFYING":
-        st.info("🔄 **REMEDIATION EXECUTED — VERIFYING SERVICE RECOVERY...**")
+        st.info("🔄 **REMEDIATION EXECUTED — VERIFYING POST-RECOVERY HEALTH...**")
     elif is_broken:
         st.error(f"🚨 **ANOMALY DETECTED:** {reason}")
     else:
-        st.success("✅ **SYSTEM HEALTHY — ALL SERVICES OPERATING NORMALLY**")
+        st.success("✅ **ALL SYSTEMS OPERATIONAL — CONTINUOUS AI MONITORING ACTIVE**")
 
-    # Service Cards
-    col1, col2, col3 = st.columns(3)
-    for col, name, icon in [(col1, "gateway", "🌐"), (col2, "worker", "⚙️"), (col3, "database", "🗄️")]:
+    # --- 4 Aligned KPI Summary Cards ---
+    hist_df = load_history()
+    resolved_count = int((hist_df["status"] == "RESOLVED").sum()) if not hist_df.empty else 0
+    k1, k2, k3, k4 = st.columns(4)
+    k1.metric("System State", "INCIDENT" if (is_broken or inc) else "HEALTHY")
+    k2.metric("Gateway Latency", f"{int(services['gateway']['latency_ms'])} ms")
+    k3.metric("Resolved Incidents", f"{resolved_count}")
+    k4.metric("Auto-Heal Guard", "ON (Safe Only)" if auto_heal else "MANUAL")
+
+    st.write("")
+
+    # --- 3 Equal-Height Service Health Cards ---
+    c1, c2, c3 = st.columns(3, gap="medium")
+    for col, name, icon in [(c1, "gateway", "🌐"), (c2, "worker", "⚙️"), (c3, "database", "🗄️")]:
         s = services[name]
-        badge = "🟢 HEALTHY" if s["status"] == "healthy" else "🔴 " + s["status"].upper()
+        st_name = s["status"] if s["status"] in ("healthy", "degraded", "critical") else "critical"
         with col:
-            st.subheader(f"{icon} {name.capitalize()} ({badge})")
+            st.markdown(f"""
+            <div class="svc-card svc-{st_name}">
+                <div class="svc-top">
+                    <span class="svc-name">{icon} {name.capitalize()}</span>
+                    <span class="pill pill-{st_name}">{st_name.upper()}</span>
+                </div>
+            </div>
+            """, unsafe_allow_html=True)
+
             m1, m2, m3 = st.columns(3)
-            m1.metric("CPU", f"{s['cpu']}%")
-            m2.metric("Latency", f"{s['latency_ms']} ms")
-            m3.metric("Errors", f"{s['error_rate']}%")
-            with st.expander("Recent Logs"):
+            m1.metric("CPU", f"{round(s['cpu'])}%")
+            m2.metric("Latency", f"{round(s['latency_ms'])}ms")
+            m3.metric("Errors", f"{round(s['error_rate'])}%")
+
+            with st.expander("View Service Logs"):
                 st.code("\n".join(s["logs"]), language="text")
 
-    # Active Incident / Latest Report
+    st.write("")
+
+    # --- AI Copilot Investigation & Action Panel ---
     if inc is not None:
         diag = inc["diagnosis"]
-        st.divider()
-        st.subheader("🧠 AI Root Cause Analysis & Remediation")
-        st.write(f"**Root Cause:** {diag['root_cause']}")
-        st.write(f"**Affected Component:** `{diag['affected_service']}` | **Confidence:** `{int(diag['confidence'] * 100)}%` | **Model:** `{diag['model_used']}`")
-        st.write("**Evidence:**", diag["evidence"])
-        st.write(f"**Recommended Action:** `{diag['fix_action']}` | **Risk Level:** `{diag['risk_level']}`")
+        with st.container(border=True):
+            st.subheader("🧠 AI Root Cause Analysis & Remediation Plan")
+            a1, a2, a3, a4 = st.columns(4)
+            a1.metric("Root Cause Service", diag["affected_service"].upper())
+            a2.metric("Recommended Fix", diag["fix_action"])
+            a3.metric("Risk Classification", diag["risk_level"])
+            a4.metric("AI Confidence", f"{int(diag['confidence'] * 100)}%")
 
-        if inc["state"] == "AWAITING_APPROVAL":
-            b1, b2 = st.columns(2)
-            if b1.button(f"✅ Approve & Execute `{diag['fix_action']}`", type="primary", use_container_width=True):
-                requests.post(f"{target_url}/fix/{diag['fix_action']}", timeout=5)
-                inc["state"] = "VERIFYING"
-                inc["action_taken"] = f"{diag['fix_action']} (HUMAN APPROVED)"
-                st.rerun(scope="fragment")
-            if b2.button("❌ Reject Action", use_container_width=True):
-                save_incident(diag["affected_service"], diag["root_cause"], f"{diag['fix_action']} (REJECTED)", diag["risk_level"], "REJECTED")
-                st.session_state.active_incident = None
-                st.rerun(scope="fragment")
+            st.markdown(f"**Diagnosis ({diag['model_used']}):** {diag['root_cause']}")
+            st.markdown("**Supporting Evidence:**")
+            for ev in diag["evidence"]:
+                st.markdown(f"- `{ev}`")
+
+            if inc["state"] == "AWAITING_APPROVAL":
+                b1, b2 = st.columns(2)
+                if b1.button(f"✅ Approve & Execute `{diag['fix_action']}`", type="primary", use_container_width=True):
+                    requests.post(f"{target_url}/fix/{diag['fix_action']}", timeout=8)
+                    inc["state"] = "VERIFYING"
+                    inc["action_taken"] = f"{diag['fix_action']} (HUMAN APPROVED)"
+                    st.rerun(scope="fragment")
+                if b2.button("❌ Reject Action", use_container_width=True):
+                    save_incident(diag["affected_service"], diag["root_cause"], f"{diag['fix_action']} (REJECTED)", diag["risk_level"], "REJECTED")
+                    st.session_state.active_incident = None
+                    st.rerun(scope="fragment")
 
     elif st.session_state.last_report is not None:
         rep = st.session_state.last_report
-        with st.expander("📋 Latest Verified Recovery Report (Click to view)", expanded=True):
-            st.write(f"**Affected Service:** `{rep['affected_service']}` | **Action Taken:** `{rep['action_taken']}` | **Outcome:** `VERIFIED RESOLVED ✅`")
+        with st.container(border=True):
+            st.markdown(f"#### 📋 Latest Verified Recovery ({rep['time']})")
+            st.markdown(
+                f"**Affected:** `{rep['affected_service']}` &nbsp;|&nbsp; "
+                f"**Action:** `{rep['action_taken']}` &nbsp;|&nbsp; "
+                f"**Outcome:** `VERIFIED RESOLVED ✅`"
+            )
             st.write(f"**AI Root Cause:** {rep['root_cause']}")
-            st.write("**Evidence Cited:**", rep["evidence"])
+            with st.expander("Show Cited Evidence"):
+                for ev in rep["evidence"]:
+                    st.markdown(f"- `{ev}`")
 
-    # Chart & History
+    # --- Two Aligned Live Telemetry Charts ---
     st.divider()
-    chart_col, hist_col = st.columns([1.2, 1])
+    df_chart = pd.DataFrame(st.session_state.metrics_history).set_index("time")
+    ch1, ch2 = st.columns(2, gap="medium")
 
-    with chart_col:
-        st.subheader("📈 Live Latency (ms) & Worker CPU (%)")
-        df_chart = pd.DataFrame(st.session_state.metrics_history).set_index("time")
-        st.line_chart(df_chart[["gateway_ms", "worker_ms", "database_ms"]])
+    with ch1:
+        st.subheader("📈 Service Response Latency (ms)")
+        st.line_chart(df_chart[["gateway_ms", "worker_ms", "database_ms"]], height=260)
 
-    with hist_col:
-        st.subheader("🗂️ Incident & Recovery History (SQLite)")
-        hist_df = load_history()
-        if hist_df.empty:
-            st.info("No incidents recorded yet. Trigger one from the left sidebar!")
-        else:
-            st.dataframe(hist_df[["timestamp", "affected_service", "action_taken", "risk_level", "status"]], use_container_width=True, hide_index=True)
+    with ch2:
+        st.subheader("⚡ Service CPU Utilization (%)")
+        st.line_chart(df_chart[["gateway_cpu", "worker_cpu", "database_cpu"]], height=260)
+
+    # --- Full-Width Audit History Table (No Cut-Off Columns) ---
+    st.divider()
+    st.subheader("🗂️ Incident & Recovery Audit Log (SQLite)")
+    if hist_df.empty:
+        st.info("No incidents recorded yet. Trigger a fault from the left sidebar to watch Sentinel respond!")
+    else:
+        st.dataframe(
+            hist_df[["timestamp", "affected_service", "action_taken", "risk_level", "status", "root_cause"]],
+            use_container_width=True,
+            hide_index=True,
+        )
 
 
 live_dashboard()
