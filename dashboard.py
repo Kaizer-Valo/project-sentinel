@@ -39,29 +39,6 @@ st.markdown("""
         padding: 18px 24px;
         margin-bottom: 16px;
     }
-    .sentinel-title {
-        font-size: 1.75rem;
-        font-weight: 700;
-        color: #f8fafc;
-        margin: 0;
-    }
-    .sentinel-sub {
-        color: #94a3b8;
-        font-size: 0.92rem;
-        margin-top: 4px;
-    }
-    .topo-bar {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 14px;
-        background: rgba(15, 23, 42, 0.8);
-        border: 1px solid #1e293b;
-        border-radius: 12px;
-        padding: 12px 18px;
-        margin-bottom: 18px;
-        flex-wrap: wrap;
-    }
     .topo-node {
         padding: 6px 16px;
         border-radius: 999px;
@@ -183,13 +160,13 @@ def trigger_fault(fault_name: str, label: str):
     except Exception:
         st.sidebar.error("Target app is waking up or unreachable. Try again in a few seconds.")
 
-if st.sidebar.button("🔥 Worker CPU Spike (Auto)", use_container_width=True):
+if st.sidebar.button("🔥 Worker CPU Spike (Auto)", width="stretch"):
     trigger_fault("cpu_spike", "Worker CPU Spike")
 
-if st.sidebar.button("🐢 Slow Database Cascade (Auto)", use_container_width=True):
+if st.sidebar.button("🐢 Slow Database Cascade (Auto)", width="stretch"):
     trigger_fault("database_slow", "Slow Database Cascade")
 
-if st.sidebar.button("💥 Bad Update (Approval Gate)", use_container_width=True):
+if st.sidebar.button("💥 Bad Update (Approval Gate)", width="stretch"):
     trigger_fault("bad_update", "Buggy Gateway Deployment")
 
 
@@ -204,6 +181,7 @@ st.markdown("""
   </div>
 </div>
 """, unsafe_allow_html=True)
+
 
 # --- 5. Smooth Auto-Updating Live Panel ---
 @st.fragment(run_every=5 if live_monitor else None)
@@ -289,7 +267,7 @@ def live_dashboard():
                 st.session_state.active_incident = None
                 inc = None
 
-                 # --- Live Service Dependency Topology (Left) & Capabilities (Right) ---
+    # --- Live Service Dependency Topology (Left) & Capabilities (Right) ---
     def topo_cls(st_name):
         return f"topo-{st_name}" if st_name in ("healthy", "degraded", "critical") else "topo-critical"
 
@@ -317,6 +295,7 @@ def live_dashboard():
       </div>
     </div>
     """, unsafe_allow_html=True)
+
     # --- Top Status Banner ---
     if inc and inc["state"] == "AWAITING_APPROVAL":
         st.warning("⚠️ **INCIDENT ACTIVE — HUMAN APPROVAL REQUIRED FOR HIGH-RISK REMEDIATION**")
@@ -381,12 +360,12 @@ def live_dashboard():
 
             if inc["state"] == "AWAITING_APPROVAL":
                 b1, b2 = st.columns(2)
-                if b1.button(f"✅ Approve & Execute `{diag['fix_action']}`", type="primary", use_container_width=True):
+                if b1.button(f"✅ Approve & Execute `{diag['fix_action']}`", type="primary", width="stretch"):
                     requests.post(f"{target_url}/fix/{diag['fix_action']}", timeout=8)
                     inc["state"] = "VERIFYING"
                     inc["action_taken"] = f"{diag['fix_action']} (HUMAN APPROVED)"
                     st.rerun(scope="fragment")
-                if b2.button("❌ Reject Action", use_container_width=True):
+                if b2.button("❌ Reject Action", width="stretch"):
                     save_incident(diag["affected_service"], diag["root_cause"], f"{diag['fix_action']} (REJECTED)", diag["risk_level"], "REJECTED")
                     st.session_state.active_incident = None
                     st.rerun(scope="fragment")
@@ -405,20 +384,10 @@ def live_dashboard():
                 for ev in rep["evidence"]:
                     st.markdown(f"- `{ev}`")
 
-    # --- Two Aligned Live Telemetry Charts ---
+    # --- Two Interactive Smooth Altair Area Charts (Zoom & Pan Enabled) ---
     st.divider()
-    df_chart = pd.DataFrame(st.session_state.metrics_history).set_index("time")
-    ch1, ch2 = st.columns(2, gap="medium")
-
-    with ch1:
-        st.subheader("📈 Service Response Latency (ms)")
-        st.line_chart(df_chart[["gateway_ms", "worker_ms", "database_ms"]], height=260)
-
-    with ch2:
-        st.subheader("⚡ Service CPU Utilization (%)")
-        st.line_chart(df_chart[["gateway_cpu", "worker_cpu", "database_cpu"]], height=260)    # --- Two Smooth Altair Area Charts with Anomaly Thresholds ---
-    st.divider()
-    df_chart = pd.DataFrame(st.session_state.metrics_history).tail(20)
+    df_chart = pd.DataFrame(st.session_state.metrics_history).tail(20).copy()
+    df_chart["ts"] = pd.to_datetime(df_chart["time"], format="%H:%M:%S")
 
     def build_telemetry_chart(df_long, y_col, y_title, threshold_val, threshold_label):
         color_scale = alt.Scale(
@@ -427,10 +396,9 @@ def live_dashboard():
         )
         base = alt.Chart(df_long).encode(
             x=alt.X(
-                "time:N",
-                sort=None,
+                "ts:T",
                 title=None,
-                axis=alt.Axis(labelAngle=0, labelOverlap=True, labelColor="#94a3b8", tickColor="#334155", domainColor="#334155"),
+                axis=alt.Axis(format="%H:%M:%S", labelAngle=0, labelOverlap=True, labelColor="#94a3b8", tickColor="#334155", domainColor="#334155"),
             ),
             y=alt.Y(
                 f"{y_col}:Q",
@@ -443,7 +411,11 @@ def live_dashboard():
                 scale=color_scale,
                 legend=alt.Legend(orient="bottom", title=None, labelColor="#cbd5e1"),
             ),
-            tooltip=["time:N", "Service:N", alt.Tooltip(f"{y_col}:Q", format=".1f")],
+            tooltip=[
+                alt.Tooltip("ts:T", title="Time", format="%H:%M:%S"),
+                "Service:N",
+                alt.Tooltip(f"{y_col}:Q", format=".1f"),
+            ],
         )
         area_line = base.mark_area(interpolate="monotone", opacity=0.18, line={"strokeWidth": 2.5})
         limit_rule = alt.Chart(pd.DataFrame({"limit": [threshold_val]})).mark_rule(
@@ -455,29 +427,30 @@ def live_dashboard():
 
         return (
             (area_line + limit_rule + limit_text)
-            .properties(height=275)
+            .properties(height=280)
+            .interactive()
             .configure(background="transparent")
             .configure_view(strokeWidth=0)
         )
 
     lat_df = df_chart.rename(
         columns={"gateway_ms": "Gateway", "worker_ms": "Worker", "database_ms": "Database"}
-    ).melt(id_vars=["time"], value_vars=["Gateway", "Worker", "Database"], var_name="Service", value_name="Latency")
+    ).melt(id_vars=["ts"], value_vars=["Gateway", "Worker", "Database"], var_name="Service", value_name="Latency")
 
     cpu_df = df_chart.rename(
         columns={"gateway_cpu": "Gateway", "worker_cpu": "Worker", "database_cpu": "Database"}
-    ).melt(id_vars=["time"], value_vars=["Gateway", "Worker", "Database"], var_name="Service", value_name="CPU")
+    ).melt(id_vars=["ts"], value_vars=["Gateway", "Worker", "Database"], var_name="Service", value_name="CPU")
 
     ch1, ch2 = st.columns(2, gap="medium")
     with ch1:
         with st.container(border=True):
             st.markdown("#### 📈 Service Response Latency (ms)")
-            st.altair_chart(build_telemetry_chart(lat_df, "Latency", "Latency (ms)", 500, "500ms Alert Limit"), use_container_width=True)
+            st.altair_chart(build_telemetry_chart(lat_df, "Latency", "Latency (ms)", 500, "500ms Alert Limit"), width="stretch")
 
     with ch2:
         with st.container(border=True):
             st.markdown("#### ⚡ Service CPU Utilization (%)")
-            st.altair_chart(build_telemetry_chart(cpu_df, "CPU", "CPU (%)", 80, "80% Alert Limit"), use_container_width=True)
+            st.altair_chart(build_telemetry_chart(cpu_df, "CPU", "CPU (%)", 80, "80% Alert Limit"), width="stretch")
 
     # --- Full-Width Audit History Table (No Cut-Off Columns) ---
     st.divider()
@@ -487,7 +460,7 @@ def live_dashboard():
     else:
         st.dataframe(
             hist_df[["timestamp", "affected_service", "action_taken", "risk_level", "status", "root_cause"]],
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
         )
 
