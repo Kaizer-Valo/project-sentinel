@@ -24,17 +24,31 @@ st.markdown("""
         opacity: 1 !important;
         transition: none !important;
     }
-    .stApp {
-        background: radial-gradient(circle at top right, #0f172a 0%, #070b14 60%);
+    .stApp,
+    [data-testid="stAppViewContainer"] {
+        background-color: #050914 !important;
+        background-image:
+            linear-gradient(rgba(56, 189, 248, 0.045) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(56, 189, 248, 0.045) 1px, transparent 1px),
+            radial-gradient(circle at 12% 15%, rgba(14, 165, 233, 0.22) 0%, transparent 42%),
+            radial-gradient(circle at 88% 12%, rgba(139, 92, 246, 0.20) 0%, transparent 42%),
+            radial-gradient(circle at 50% 90%, rgba(16, 185, 129, 0.12) 0%, transparent 45%) !important;
+        background-size: 40px 40px, 40px 40px, 100% 100%, 100% 100%, 100% 100% !important;
+        background-attachment: fixed !important;
         color: #e2e8f0;
     }
+    [data-testid="stHeader"] {
+        background: transparent !important;
+    }
     section[data-testid="stSidebar"] {
-        background-color: #0b1220;
-        border-right: 1px solid #1e293b;
+        background: linear-gradient(180deg, #0b1428 0%, #060a14 100%) !important;
+        border-right: 1px solid rgba(56, 189, 248, 0.18);
     }
     .sentinel-header {
-        background: linear-gradient(135deg, rgba(30, 41, 59, 0.85), rgba(15, 23, 42, 0.95));
-        border: 1px solid #334155;
+        background: linear-gradient(135deg, rgba(15, 23, 42, 0.82), rgba(30, 41, 59, 0.65));
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(56, 189, 248, 0.28);
+        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
         border-radius: 14px;
         padding: 18px 24px;
         margin-bottom: 16px;
@@ -46,13 +60,14 @@ st.markdown("""
         font-size: 0.9rem;
         border: 1px solid;
     }
-    .topo-healthy { background: rgba(16, 185, 129, 0.12); color: #34d399; border-color: rgba(16, 185, 129, 0.45); }
-    .topo-degraded { background: rgba(245, 158, 11, 0.14); color: #fbbf24; border-color: rgba(245, 158, 11, 0.5); }
-    .topo-critical { background: rgba(239, 68, 68, 0.16); color: #f87171; border-color: rgba(239, 68, 68, 0.55); }
+    .topo-healthy { background: rgba(16, 185, 129, 0.14); color: #34d399; border-color: rgba(16, 185, 129, 0.5); }
+    .topo-degraded { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border-color: rgba(245, 158, 11, 0.55); }
+    .topo-critical { background: rgba(239, 68, 68, 0.18); color: #f87171; border-color: rgba(239, 68, 68, 0.6); }
     .topo-arrow { color: #64748b; font-weight: 700; font-size: 1.1rem; }
     .svc-card {
-        background: rgba(15, 23, 42, 0.85);
-        border: 1px solid #1e293b;
+        background: rgba(15, 23, 42, 0.72);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(148, 163, 184, 0.16);
         border-radius: 14px;
         padding: 14px 16px 8px 16px;
         margin-bottom: 8px;
@@ -78,8 +93,9 @@ st.markdown("""
     .pill-degraded { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
     .pill-critical { background: rgba(239, 68, 68, 0.2); color: #f87171; }
     div[data-testid="stMetric"] {
-        background: rgba(30, 41, 59, 0.45);
-        border: 1px solid #1e293b;
+        background: rgba(15, 23, 42, 0.65);
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(56, 189, 248, 0.14);
         border-radius: 10px;
         padding: 10px 12px;
     }
