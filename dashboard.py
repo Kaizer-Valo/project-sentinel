@@ -454,7 +454,7 @@ def live_dashboard():
 
     # --- Full-Width Audit History Table (No Cut-Off Columns) ---
     st.divider()
-     st.subheader("📋 Past Issues & Recovery History")
+    st.subheader("📋 Past Issues & Recovery History")
     if hist_df.empty:
         st.info("No incidents recorded yet. Trigger a fault from the left sidebar to watch Sentinel respond!")
     else:
